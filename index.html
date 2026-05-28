@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional English Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .option-btn:disabled { cursor: not-allowed; }
+        .correct { background-color: #22c55e !important; color: white; }
+        .wrong { background-color: #ef4444 !important; color: white; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 min-h-screen p-4 md:p-10">
+
+    <div id="start-screen" class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-2xl">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">English Grammar Quiz</h1>
+        <div class="space-y-4">
+            <input type="text" id="full-name" placeholder="Enter Full Name" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-400">
+            <input type="text" id="student-id" placeholder="Enter ID Number" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-400">
+            <button onclick="startQuiz()" class="w-full bg-indigo-600 text-white p-4 rounded-lg font-bold hover:bg-indigo-700 transition">Start Quiz</button>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="hidden max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-2xl">
+        <div class="flex justify-between items-center mb-6">
+            <span id="progress" class="text-sm font-semibold text-gray-500">Question 1/100</span>
+            <span id="score-display" class="text-sm font-semibold text-indigo-600">Score: 0</span>
+        </div>
+        
+        <h2 id="question-text" class="text-xl font-bold text-gray-800 mb-6">Loading question...</h2>
+        
+        <div id="options-container" class="space-y-3">
+            </div>
+
+        <div id="feedback" class="hidden mt-6 p-4 rounded-lg border">
+            <p class="font-bold">Explanation:</p>
+            <p id="explanation-en" class="text-gray-700 italic"></p>
+            <p id="explanation-am" class="text-indigo-800 font-medium mt-2"></p>
+        </div>
+
+        <div class="flex justify-between mt-8">
+            <button onclick="prevQuestion()" id="back-btn" class="bg-gray-200 px-6 py-2 rounded-lg hover:bg-gray-300">Back</button>
+            <button onclick="skipQuestion()" class="bg-yellow-500 text-white px-6 py-2 rounded-lg hover:bg-yellow-600">Skip</button>
+            <button onclick="nextQuestion()" id="next-btn" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">Next</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-2xl text-center">
+        <h2 class="text-3xl font-bold text-gray-800 mb-4">Quiz Completed!</h2>
+        <p id="final-score" class="text-2xl text-indigo-600 mb-6"></p>
+        <button onclick="sendEmail()" class="bg-green-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-green-700">Submit & Send Results</button>
+    </div>
+
+    <script>
+        // 1. DATA: You can expand this array to 100 questions
+        const quizData = [
+            {
+                question: "My father ______ coffee every morning.",
+                options: ["drink", "drinks", "drinking", "drunk"],
+                correct: 1,
+                explanation_en: "Subject is third-person singular, so use 'drinks'.",
+                explanation_am: "ርዕሰ-ጉዳዩ ሶስተኛ ሰው ነጠላ ስለሆነ 'drinks' እንጠቀማለን።"
+            },
+            {
+                question: "They ______ to New York once a month.",
+                options: ["fly", "flies", "flying", "flew"],
+                correct: 0,
+                explanation_en: "With plural subject 'they', use base form 'fly'.",
+                explanation_am: "ባለብዙ ቁጥር 'they' ስለሆነ 'fly' እንጠቀማለን።"
+            }
+            // Add remaining questions up to 100 here following the same format
+        ];
+
+        let state = {
+            currentIndex: 0,
+            score: 0,
+            answers: new Array(quizData.length).fill(null),
+            userName: "",
+            userId: ""
+        };
+
+        function startQuiz() {
+            state.userName = document.getElementById('full-name').value;
+            state.userId = document.getElementById('student-id').value;
+            if(!state.userName || !state.userId) return alert("Please enter Name and ID");
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = quizData[state.currentIndex];
+            document.getElementById('progress').innerText = `Question ${state.currentIndex + 1}/${quizData.length}`;
+            document.getElementById('question-text').innerText = q.question;
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full p-4 text-left border rounded-lg hover:bg-indigo-50 transition';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(index);
+                container.appendChild(btn);
+            });
+            document.getElementById('feedback').classList.add('hidden');
+        }
+
+        function selectOption(selectedIndex) {
+            const q = quizData[state.currentIndex];
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            // Disable all buttons
+            buttons.forEach(btn => btn.disabled = true);
+            
+            // Mark Correct/Wrong
+            if(selectedIndex === q.correct) {
+                buttons[selectedIndex].classList.add('correct');
+                state.score++;
+                document.getElementById('score-display').innerText = `Score: ${state.score}`;
+            } else {
+                buttons[selectedIndex].classList.add('wrong');
+                buttons[q.correct].classList.add('correct');
+            }
+            
+            // Show Feedback
+            document.getElementById('feedback').classList.remove('hidden');
+            document.getElementById('explanation-en').innerText = q.explanation_en;
+            document.getElementById('explanation-am').innerText = q.explanation_am;
+            state.answers[state.currentIndex] = selectedIndex;
+        }
+
+        function nextQuestion() {
+            if(state.currentIndex < quizData.length - 1) {
+                state.currentIndex++;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function prevQuestion() {
+            if(state.currentIndex > 0) {
+                state.currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        function skipQuestion() {
+            nextQuestion();
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `Final Score: ${state.score} / ${quizData.length}`;
+        }
+
+        function sendEmail() {
+            const email = "mesayferedegn2@gmail.com";
+            const subject = `Quiz Result: ${state.userName} (${state.userId})`;
+            const body = `Student: ${state.userName}%0AID: ${state.userId}%0AScore: ${state.score}/${quizData.length}`;
+            window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        }
+    </script>
+</body>
+</html>
